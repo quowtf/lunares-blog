@@ -44,7 +44,7 @@ export const cleanupExpiredStories: TaskHandler<{
     .filter(d => d.privateImage && typeof d.privateImage === 'object' && 'id' in d.privateImage)
     .map(d => (d.privateImage as { id: string | number }).id)
 
-  let errors: string[] = []
+  const errors: string[] = []
 
   // Delete stories (bulk)
   try {
