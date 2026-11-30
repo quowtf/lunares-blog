@@ -5,7 +5,10 @@ type AdjacentPost = {
   title: string
 }
 
-export async function getAdjacentPosts(currentSlug: string): Promise<{
+export async function getAdjacentPosts(
+  currentSlug: string,
+  postType: 'post' | 'showcase' = 'post',
+): Promise<{
   prev: AdjacentPost | null
   next: AdjacentPost | null
 }> {
@@ -24,9 +27,10 @@ export async function getAdjacentPosts(currentSlug: string): Promise<{
       title: true,
       PostType: true,
     },
-    where: {
-      or: [{ PostType: { equals: 'post' } }, { PostType: { exists: false } }],
-    },
+    where:
+      postType === 'showcase'
+        ? { PostType: { equals: 'showcase' } }
+        : { or: [{ PostType: { equals: 'post' } }, { PostType: { exists: false } }] },
   })
 
   const posts = result.docs.filter((post) => post.slug)

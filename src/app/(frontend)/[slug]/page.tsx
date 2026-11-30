@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 
 import { PostView } from '@/components/archive/post-view'
+import { ShowcaseView } from '@/components/archive/showcase'
 import { CommentLayout } from '@/components/comments'
 import { PayloadRedirects } from '@/components/PayloadRedirects'
 import { LivePreviewListener } from '@/components/LivePreviewListener'
@@ -53,6 +54,19 @@ export default async function Page({ params: paramsPromise }: Args) {
         <RenderHero {...page.hero} />
         <RenderBlocks blocks={page.layout} />
       </article>
+    )
+  }
+
+  if (post && post.PostType === 'showcase') {
+    const adjacent = await getAdjacentPosts(post.slug, 'showcase')
+
+    return (
+      <CommentLayout>
+        <PageClient theme="light" />
+        <PayloadRedirects disableNotFound url={url} />
+        {draft && <LivePreviewListener />}
+        <ShowcaseView adjacent={adjacent} post={post} />
+      </CommentLayout>
     )
   }
 

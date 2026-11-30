@@ -6,6 +6,7 @@ import { CafeCard } from '@/components/archive/cards/cafe-card'
 import { GalleryCard } from '@/components/archive/cards/gallery-card'
 import { ImageCard } from '@/components/archive/cards/image-card'
 import { RodadaCard } from '@/components/archive/cards/rodada-card'
+import { ShowcaseCard } from '@/components/archive/cards/showcase-card'
 import { SlidesCard } from '@/components/archive/cards/slides-card'
 import { ThoughtQuoteCard } from '@/components/archive/cards/thought-quote-card'
 import { Media } from '@/components/Media'
@@ -22,6 +23,10 @@ import {
 } from '@/utilities/archive/mapPostToGalleryItem'
 import { mapPostToImageItem, type ImagePostData } from '@/utilities/archive/mapPostToImageItem'
 import { mapPostToRodadaItem, type RodadaPostData } from '@/utilities/archive/mapPostToRodadaItem'
+import {
+  mapPostToShowcaseItem,
+  type ShowcasePostData,
+} from '@/utilities/archive/mapPostToShowcaseItem'
 import { archivePostSelect } from '@/utilities/archive/postSelect'
 import {
   getVariantByIndex,
@@ -64,6 +69,12 @@ function canRenderGallery(post: ArchivePostData): post is GalleryPostData & Arch
 function canRenderSlides(post: ArchivePostData): post is GalleryPostData & ArchivePostData {
   return (
     post.PostType === 'slides' && post.id != null && Boolean(post.publishedAt ?? post.createdAt)
+  )
+}
+
+function canRenderShowcase(post: ArchivePostData): post is ShowcasePostData & ArchivePostData {
+  return (
+    post.PostType === 'showcase' && post.id != null && Boolean(post.publishedAt ?? post.createdAt)
   )
 }
 
@@ -220,6 +231,11 @@ function DefaultPostCard({ post, index = 0, priority = false }: ArchivePostCardP
 }
 
 export function ArchivePostCard({ post, index = 0, priority = false }: ArchivePostCardProps) {
+  if (canRenderShowcase(post)) {
+    const item = mapPostToShowcaseItem(post, { index })
+    if (item) return <ShowcaseCard item={item} priority={priority} />
+  }
+
   if (canRenderGallery(post)) {
     const item = mapPostToGalleryItem(post, { index })
     if (item) return <GalleryCard item={item} priority={priority} />

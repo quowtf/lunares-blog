@@ -3,22 +3,44 @@ import React from 'react'
 
 import type { Post } from '@/payload-types'
 
-import { ImageCard } from '@/components/archive'
+import { ImageCard, ShowcaseCard } from '@/components/archive'
 import { Card, CardPostData } from '@/components/Card'
-import { mapPostToImageItem, type ImagePostData } from '@/utilities/archive'
+import {
+  mapPostToImageItem,
+  mapPostToShowcaseItem,
+  type ImagePostData,
+  type ShowcasePostData,
+} from '@/utilities/archive'
 
 export type ArchivePostData = CardPostData &
-  Partial<Pick<Post, 'id' | 'heroImage' | 'PostType' | 'publishedAt' | 'createdAt'>>
+  Partial<
+    Pick<
+      Post,
+      | 'id'
+      | 'heroImage'
+      | 'privateHeroImage'
+      | 'galleryImages'
+      | 'privateGalleryImages'
+      | 'showcaseImages'
+      | 'privateShowcaseImages'
+      | 'content'
+      | 'PostType'
+      | 'publishedAt'
+      | 'createdAt'
+    >
+  >
 
 export type Props = {
   posts: ArchivePostData[]
 }
 
 function canRenderImageCard(post: ArchivePostData): post is ImagePostData & ArchivePostData {
+  return post.PostType === 'image' && post.id != null && Boolean(post.publishedAt ?? post.createdAt)
+}
+
+function canRenderShowcase(post: ArchivePostData): post is ShowcasePostData & ArchivePostData {
   return (
-    post.PostType === 'image' &&
-    post.id != null &&
-    Boolean(post.publishedAt ?? post.createdAt)
+    post.PostType === 'showcase' && post.id != null && Boolean(post.publishedAt ?? post.createdAt)
   )
 }
 
@@ -32,13 +54,18 @@ export const CollectionArchive: React.FC<Props> = (props) => {
           {posts?.map((post, index) => {
             if (typeof post !== 'object' || post === null) return null
 
+            const showcaseItem = canRenderShowcase(post)
+              ? mapPostToShowcaseItem(post, { index })
+              : null
             const imageItem = canRenderImageCard(post)
               ? mapPostToImageItem(post as ImagePostData, { index })
               : null
 
             return (
               <div className="col-span-4" key={post.id ?? index}>
-                {imageItem ? (
+                {showcaseItem ? (
+                  <ShowcaseCard item={showcaseItem} priority={index < 2} />
+                ) : imageItem ? (
                   <ImageCard item={imageItem} priority={index < 2} />
                 ) : (
                   <Card className="h-full" doc={post} relationTo="posts" showCategories />
