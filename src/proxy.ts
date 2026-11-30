@@ -50,7 +50,7 @@ function isBlockedBot(userAgent: string): boolean {
   return BLOCKED_UA_SUBSTRINGS.some((needle) => ua.includes(needle))
 }
 
-export function middleware(request: NextRequest) {
+export function proxy(request: NextRequest) {
   const userAgent = request.headers.get('user-agent') ?? ''
 
   // Layer 1: block known AI/scraper user-agents outright.

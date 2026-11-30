@@ -6,6 +6,7 @@ export { getPostPlainText } from './getPostPlainText'
 export { getReadingTime, getReadingTimeLabel } from './getReadingTime'
 export { getGalleryImagesFromPost } from './getGalleryImagesFromPost'
 export { getPostExcerpt } from './getPostExcerpt'
+export { getShowcaseImagesFromPost } from './getShowcaseImagesFromPost'
 export {
   formatMonthYear,
   groupPostsByMonth,
@@ -21,5 +22,6 @@ export {
 } from './mapPostToGalleryItem'
 export { mapPostToImageItem, type ImagePostData } from './mapPostToImageItem'
 export { mapPostToRodadaItem, type RodadaPostData } from './mapPostToRodadaItem'
+export { mapPostToShowcaseItem, type ShowcasePostData } from './mapPostToShowcaseItem'
 export { mediaToImageAsset } from './mediaToImageAsset'
 export { archivePostSelect } from './postSelect'

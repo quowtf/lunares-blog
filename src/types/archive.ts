@@ -76,12 +76,21 @@ export type RodadaItem = BaseArchiveItem & {
   images: ImageAsset[]
 }
 
+/** Ensayo fotográfico: portada + secuencia de fotos, con título y texto. */
+export type ShowcaseItem = BaseArchiveItem & {
+  type: 'showcase'
+  title: string
+  content?: string
+  images: ImageAsset[]
+}
+
 export type ArchiveItemType =
   | ImageItem['type']
   | GalleryItem['type']
   | SlidesItem['type']
   | CafeItem['type']
   | RodadaItem['type']
+  | ShowcaseItem['type']
 
 export function isImageItem(item: { type: string }): item is ImageItem {
   return item.type === 'image'

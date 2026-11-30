@@ -82,7 +82,12 @@ export const Posts: CollectionConfig<'posts'> = {
         value: string | null | undefined,
         { siblingData }: { siblingData: Record<string, unknown> },
       ) => {
-        if (siblingData?.PostType === 'image' || siblingData?.PostType === 'gallery') return true
+        if (
+          siblingData?.PostType === 'image' ||
+          siblingData?.PostType === 'gallery' ||
+          siblingData?.PostType === 'showcase'
+        )
+          return true
         if (!value) return 'El título es obligatorio'
         return true
       },
@@ -96,6 +101,9 @@ export const Posts: CollectionConfig<'posts'> = {
               name: 'heroImage',
               type: 'upload',
               relationTo: 'media',
+              admin: {
+                condition: (_, siblingData) => siblingData?.PostType !== 'showcase',
+              },
             },
             {
               // Populated by the archive task once the post leaves the public
@@ -103,6 +111,27 @@ export const Posts: CollectionConfig<'posts'> = {
               name: 'privateHeroImage',
               type: 'upload',
               relationTo: 'private-media',
+              admin: {
+                hidden: true,
+              },
+            },
+            {
+              name: 'showcaseImages',
+              type: 'upload',
+              relationTo: 'media',
+              hasMany: true,
+              admin: {
+                condition: (_, siblingData) => siblingData?.PostType === 'showcase',
+                description:
+                  'Fotos del showcase en orden. La primera imagen es la portada de la secuencia.',
+              },
+            },
+            {
+              // Private counterpart used after a post leaves the public window.
+              name: 'privateShowcaseImages',
+              type: 'upload',
+              relationTo: 'private-media',
+              hasMany: true,
               admin: {
                 hidden: true,
               },
@@ -133,7 +162,8 @@ export const Posts: CollectionConfig<'posts'> = {
                 if (
                   siblingData?.PostType === 'image' ||
                   siblingData?.PostType === 'gallery' ||
-                  siblingData?.PostType === 'cafe'
+                  siblingData?.PostType === 'cafe' ||
+                  siblingData?.PostType === 'showcase'
                 )
                   return true
                 if (!value) return 'El contenido es obligatorio'
@@ -255,6 +285,10 @@ export const Posts: CollectionConfig<'posts'> = {
         {
           label: 'Rodada',
           value: 'rodada',
+        },
+        {
+          label: 'Showcase',
+          value: 'showcase',
         },
       ],
     },

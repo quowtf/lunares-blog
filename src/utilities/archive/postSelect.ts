@@ -9,6 +9,8 @@ export const archivePostSelect = {
   privateHeroImage: true,
   galleryImages: true,
   privateGalleryImages: true,
+  showcaseImages: true,
+  privateShowcaseImages: true,
   PostType: true,
   publishedAt: true,
   createdAt: true,

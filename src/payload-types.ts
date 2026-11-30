@@ -243,6 +243,11 @@ export interface Post {
   title?: string | null;
   heroImage?: (number | null) | Media;
   privateHeroImage?: (number | null) | PrivateMedia;
+  /**
+   * Fotos del showcase en orden. La primera imagen es la portada de la secuencia.
+   */
+  showcaseImages?: (number | Media)[] | null;
+  privateShowcaseImages?: (number | PrivateMedia)[] | null;
   content?: {
     root: {
       type: string;
@@ -269,7 +274,20 @@ export interface Post {
     description?: string | null;
   };
   PostType?:
-    | ('post' | 'image' | 'thought' | 'quote' | 'link' | 'video' | 'audio' | 'gallery' | 'slides' | 'cafe' | 'rodada')
+    | (
+        | 'post'
+        | 'image'
+        | 'thought'
+        | 'quote'
+        | 'link'
+        | 'video'
+        | 'audio'
+        | 'gallery'
+        | 'slides'
+        | 'cafe'
+        | 'rodada'
+        | 'showcase'
+      )
     | null;
   /**
    * Gallery: solo imágenes. Slides: imágenes con título y descripción. Hasta 3.
@@ -1416,6 +1434,8 @@ export interface PostsSelect<T extends boolean = true> {
   title?: T;
   heroImage?: T;
   privateHeroImage?: T;
+  showcaseImages?: T;
+  privateShowcaseImages?: T;
   content?: T;
   relatedPosts?: T;
   categories?: T;
