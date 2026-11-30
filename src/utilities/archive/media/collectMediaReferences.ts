@@ -9,11 +9,7 @@ export type CollectedMediaReference = {
   relationTo: MediaReferenceRelation
 }
 
-type AddReference = (
-  value: unknown,
-  fieldPath: string,
-  relationTo?: MediaReferenceRelation,
-) => void
+type AddReference = (value: unknown, fieldPath: string, relationTo?: MediaReferenceRelation) => void
 
 function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null
@@ -105,6 +101,8 @@ export function collectMediaReferences({
     addField('privateHeroImage', 'private-media')
     addField('galleryImages')
     addField('privateGalleryImages', 'private-media')
+    addField('showcaseImages')
+    addField('privateShowcaseImages', 'private-media')
 
     const meta = isObject(doc.meta) ? doc.meta : null
     if (meta) add(meta.image, 'meta.image')

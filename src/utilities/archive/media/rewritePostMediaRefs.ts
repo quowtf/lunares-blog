@@ -14,6 +14,46 @@ function idFromValue(value: unknown): number | null {
   return getMediaId(value as MediaValue)
 }
 
+function mapMediaList(value: unknown, mapping: IdMap): number[] {
+  const list = Array.isArray(value) ? value : []
+
+  return list
+    .map((image) => idFromValue(image))
+    .filter((id): id is number => Boolean(id))
+    .map((id) => mapping.get(id))
+    .filter((id): id is number => Boolean(id))
+}
+
+function archiveMediaList(
+  doc: Record<string, unknown>,
+  publicField: string,
+  privateField: string,
+  mapping: IdMap,
+  patch: Record<string, unknown>,
+) {
+  const privateIds = mapMediaList(doc[publicField], mapping)
+
+  if (privateIds.length > 0) {
+    patch[publicField] = []
+    patch[privateField] = privateIds
+  }
+}
+
+function promoteMediaList(
+  doc: Record<string, unknown>,
+  privateField: string,
+  publicField: string,
+  mapping: IdMap,
+  patch: Record<string, unknown>,
+) {
+  const publicIds = mapMediaList(doc[privateField], mapping)
+
+  if (publicIds.length > 0) {
+    patch[publicField] = publicIds
+    patch[privateField] = []
+  }
+}
+
 function archiveContent(value: unknown, mapping: IdMap): unknown {
   if (Array.isArray(value)) return value.map((item) => archiveContent(item, mapping))
   if (!isObject(value)) return value
@@ -87,17 +127,8 @@ export function archivePostMediaRefs(
     patch.privateHeroImage = privateHeroId
   }
 
-  const gallery = Array.isArray(doc.galleryImages) ? doc.galleryImages : []
-  const privateGallery = gallery
-    .map((image) => idFromValue(image))
-    .filter((id): id is number => Boolean(id))
-    .map((id) => mapping.get(id))
-    .filter((id): id is number => Boolean(id))
-
-  if (privateGallery.length > 0) {
-    patch.galleryImages = []
-    patch.privateGalleryImages = privateGallery
-  }
+  archiveMediaList(doc, 'galleryImages', 'privateGalleryImages', mapping, patch)
+  archiveMediaList(doc, 'showcaseImages', 'privateShowcaseImages', mapping, patch)
 
   if (doc.content) {
     patch.content = archiveContent(cloneJSON(doc.content), mapping)
@@ -119,17 +150,8 @@ export function promotePostMediaRefs(
     patch.privateHeroImage = null
   }
 
-  const privateGallery = Array.isArray(doc.privateGalleryImages) ? doc.privateGalleryImages : []
-  const gallery = privateGallery
-    .map((image) => idFromValue(image))
-    .filter((id): id is number => Boolean(id))
-    .map((id) => mapping.get(id))
-    .filter((id): id is number => Boolean(id))
-
-  if (gallery.length > 0) {
-    patch.galleryImages = gallery
-    patch.privateGalleryImages = []
-  }
+  promoteMediaList(doc, 'privateGalleryImages', 'galleryImages', mapping, patch)
+  promoteMediaList(doc, 'privateShowcaseImages', 'showcaseImages', mapping, patch)
 
   if (doc.content) {
     patch.content = promoteContent(cloneJSON(doc.content), mapping)
