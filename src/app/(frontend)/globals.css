@@ -135,8 +135,8 @@
   --stat-clay-soft: oklch(83% 0.04 65deg);
   --stat-slate: oklch(54% 0.028 230deg);
   --stat-slate-soft: oklch(81% 0.02 230deg);
-  --stat-gold: oklch(65% 0.065 80deg);
-  --stat-gold-soft: oklch(85% 0.045 85deg);
+  --stat-mauve: oklch(55.153% 0.02115 306.334);
+  --stat-mauve-soft: oklch(83% 0.04 305deg);
 }
 
 [data-theme='dark'] {
@@ -184,8 +184,8 @@
   --stat-clay-soft: oklch(45% 0.035 60deg);
   --stat-slate: oklch(72% 0.025 230deg);
   --stat-slate-soft: oklch(44% 0.018 230deg);
-  --stat-gold: oklch(76% 0.055 80deg);
-  --stat-gold-soft: oklch(46% 0.03 80deg);
+  --stat-mauve: oklch(75% 0.055 305deg);
+  --stat-mauve-soft: oklch(45% 0.035 305deg);
 }
 
 @theme inline {

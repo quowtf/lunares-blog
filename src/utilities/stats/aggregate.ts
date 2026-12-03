@@ -33,11 +33,13 @@ export async function getHomeStats(now = new Date()): Promise<HomeStatsData> {
   const currentByType = groupByType(currentActivities)
   const previousByType = groupByType(previousActivities)
   const currentEndDay = getEndDay(currentActivities)
+  const currentMonthDays = getDaysInRange(currentRange.start, currentRange.end)
 
   return {
     cards: STAT_ORDER.map((type) =>
       buildCard({
         current: buildPeriod(currentByType[type], currentEndDay),
+        currentMonthDays,
         definition: STAT_DEFINITIONS[type],
         previous: buildPeriod(
           previousByType[type],
@@ -110,19 +112,27 @@ function buildPeriod(activities: Activity[], days: number): Period {
 
 type BuildCardArgs = {
   current: Period
+  currentMonthDays: number
   definition: (typeof STAT_DEFINITIONS)[StatType]
   previous: Period
   type: StatType
 }
 
-function buildCard({ current, definition, previous, type }: BuildCardArgs): HomeStatCardData {
+function buildCard({
+  current,
+  currentMonthDays,
+  definition,
+  previous,
+  type,
+}: BuildCardArgs): HomeStatCardData {
   const currentEndDay = getEndDay(current.activities)
+  const showDelta = definition.delta !== false
   const previousSeries =
     previous.activities.length > 0 ? buildSeries(previous.activities, previous.days) : null
   const currentValue = sumValue(current.activities)
   const previousValue = sumValue(previous.activities)
   const delta =
-    currentEndDay > 0 && previousValue > 0
+    showDelta && currentEndDay > 0 && previousValue > 0
       ? Math.round(((currentValue - previousValue) / previousValue) * 100)
       : undefined
 
@@ -133,6 +143,7 @@ function buildCard({ current, definition, previous, type }: BuildCardArgs): Home
       currentEndDay,
       previous,
       previousSeries,
+      currentMonthDays,
     ),
     delta,
     details: buildDetails(definition, current.activities, currentValue, currentEndDay),
@@ -152,6 +163,7 @@ function buildChart(
   currentEndDay: number,
   previous: Period,
   previousSeries: StatValue[] | null,
+  currentMonthDays: number,
 ): StatChartData {
   if (chartType === 'bars') {
     return {
@@ -170,8 +182,8 @@ function buildChart(
   if (chartType === 'calendar') {
     return {
       type: 'calendar',
-      current: buildSeries(currentActivities, currentEndDay),
-      previous: previousSeries,
+      current: buildSeries(currentActivities, currentMonthDays),
+      previous: buildSeries(previous.activities, previous.days),
     }
   }
 
@@ -227,8 +239,7 @@ function buildWeeklyBoulder(
 
   for (const activity of activities) {
     const index = Math.floor((Number(activity.day.slice(8, 10)) - 1) / 7)
-    const value =
-      field === 'completed' ? (activity.value ?? 0) : (activity.failed ?? 0)
+    const value = field === 'completed' ? (activity.value ?? 0) : (activity.failed ?? 0)
 
     if (index >= 0 && index < weeks.length) {
       weeks[index] = (weeks[index] ?? 0) + value
@@ -257,9 +268,7 @@ function buildDetails(
   if (!definition.details || activities.length === 0) return undefined
 
   const activeDays = new Set(
-    activities
-      .filter((activity) => getActivityTotal(activity) > 0)
-      .map((activity) => activity.day),
+    activities.filter((activity) => getActivityTotal(activity) > 0).map((activity) => activity.day),
   ).size
 
   return definition.details.map((detail) => {

@@ -54,6 +54,13 @@ function hasChartData(stats: HomeStatsData): boolean {
       return card.chart.current.completed.length > 0 || Boolean(card.chart.previous?.length)
     }
 
+    if (card.chart.type === 'calendar') {
+      return (
+        card.chart.current.some((value) => typeof value === 'number') ||
+        card.chart.previous.some((value) => typeof value === 'number')
+      )
+    }
+
     return card.chart.current.length > 0 || Boolean(card.chart.previous?.length)
   })
 }

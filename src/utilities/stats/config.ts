@@ -29,6 +29,7 @@ export type StatDetailType = 'completed' | 'failed' | 'average' | 'activeDays'
 
 export type StatDefinition = {
   chartType: 'ridgeline' | 'line' | 'bars' | 'calendar'
+  delta?: boolean
   details?: Array<{
     label: string
     precision?: number
@@ -77,15 +78,12 @@ export const STAT_DEFINITIONS: Record<StatType, StatDefinition> = {
   },
   code: {
     chartType: 'calendar',
-    details: [
-      { label: 'promedio/día', precision: 1, type: 'average' },
-      { label: 'días activos', type: 'activeDays' },
-    ],
+    delta: false,
     icon: 'git',
     inputMode: 'value',
     order: 4,
     title: 'Código publicado',
-    tone: 'gold',
+    tone: 'mauve',
   },
 }
 

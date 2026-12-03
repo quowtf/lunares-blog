@@ -12,7 +12,7 @@ const toneVars: Record<StatTone, string> = {
   sage: 'var(--stat-sage)',
   clay: 'var(--stat-clay)',
   slate: 'var(--stat-slate)',
-  gold: 'var(--stat-gold)',
+  mauve: 'var(--stat-mauve)',
 }
 
 type Point = { x: number; y: number }
@@ -279,67 +279,73 @@ type CalendarChartProps = {
   tone: StatTone
 }
 
+const calendarRingClass = 'aspect-square w-[68%] max-w-[0.95rem] rounded-full'
+
 function CalendarChart({ chart, tone }: CalendarChartProps) {
   const accent = toneVars[tone]
   const currentMax = Math.max(...numericValues(chart.current), 1)
+  const days = Math.max(chart.current.length, chart.previous.length)
 
   return (
     <div className="relative h-full min-h-16">
-      {chart.previous ? (
-        <div className="absolute inset-0">
-          <CalendarDots accent={accent} ghost max={currentMax} values={chart.previous} />
-        </div>
-      ) : null}
-      <div className="relative h-full">
-        <CalendarDots accent={accent} max={currentMax} values={chart.current} />
+      <div className="grid h-full w-full grid-cols-7 grid-rows-5 place-items-center gap-1">
+        {Array.from({ length: 35 }, (_, index) => {
+          if (index >= days) {
+            return <span className={calendarRingClass} key={index} />
+          }
+
+          return (
+            <CalendarDot
+              accent={accent}
+              currentValue={chart.current[index]}
+              key={index}
+              max={currentMax}
+              previousValue={chart.previous[index]}
+            />
+          )
+        })}
       </div>
     </div>
   )
 }
 
-type CalendarDotsProps = {
+type CalendarDotProps = {
   accent: string
-  ghost?: boolean
+  currentValue: StatValue
   max: number
-  values: StatValue[]
+  previousValue: StatValue
 }
 
-function CalendarDots({ accent, ghost = false, max, values }: CalendarDotsProps) {
+function CalendarDot({ accent, currentValue, max, previousValue }: CalendarDotProps) {
+  if (typeof currentValue === 'number' && currentValue > 0) {
+    const intensity = 0.3 + (currentValue / max) * 0.7
+
+    return (
+      <span
+        className={`${calendarRingClass} border`}
+        style={{
+          backgroundColor: accent,
+          borderColor: accent,
+          opacity: intensity,
+        }}
+      />
+    )
+  }
+
+  if (typeof previousValue === 'number' && previousValue > 0) {
+    return (
+      <span
+        className={`${calendarRingClass} border`}
+        style={{ borderColor: accent, opacity: 0.42 }}
+      />
+    )
+  }
+
   return (
-    <div className="grid h-full w-full grid-cols-7 grid-rows-5 place-items-center gap-1">
-      {Array.from({ length: 35 }, (_, index) => {
-        const value = values[index]
-        const dotClass = 'aspect-square w-[68%] max-w-[0.95rem] rounded-full'
-
-        if (typeof value !== 'number') {
-          return <span className={dotClass} key={index} />
-        }
-
-        if (ghost) {
-          return (
-            <span
-              className={`${dotClass} border`}
-              key={index}
-              style={{ borderColor: accent, opacity: 0.38 }}
-            />
-          )
-        }
-
-        const intensity = value > 0 ? 0.3 + (value / max) * 0.7 : 0.14
-
-        return (
-          <span
-            className={`${dotClass} border`}
-            key={index}
-            style={{
-              backgroundColor: value > 0 ? accent : 'transparent',
-              borderColor: accent,
-              opacity: intensity,
-            }}
-          />
-        )
-      })}
-    </div>
+    <span
+      className="aspect-square w-[0.18rem] rounded-full"
+      style={{ backgroundColor: accent, opacity: 0.16 }}
+    />
   )
 }
 

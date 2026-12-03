@@ -1,6 +1,6 @@
 export type StatIconName = 'bike' | 'coffee' | 'boulder' | 'git'
 
-export type StatTone = 'sage' | 'clay' | 'slate' | 'gold'
+export type StatTone = 'sage' | 'clay' | 'slate' | 'mauve'
 
 export type StatValue = number | null
 
@@ -22,7 +22,7 @@ export type StatBarsChart = {
 export type StatCalendarChart = {
   type: 'calendar'
   current: StatValue[]
-  previous: StatValue[] | null
+  previous: StatValue[]
 }
 
 export type StatRidgelineChart = {
