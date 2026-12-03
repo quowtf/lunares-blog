@@ -51,8 +51,9 @@ function LineChart({ chart, tone }: LineChartProps) {
   const domain = Math.max(chart.current.length, previousValues.length, 2)
   const currentPoints = toPoints(chart.current, domain, min, range)
   const previousPoints = chart.previous ? toPoints(previousValues, domain, min, range) : []
-  const currentSegments = splitSegments(currentPoints)
-  const previousSegments = splitSegments(previousPoints)
+  // Huecos = días sin dato, no cero. La línea se une igual entre puntos reales.
+  const currentLine = compactPoints(currentPoints)
+  const previousLine = compactPoints(previousPoints)
   const currentDots = currentPoints
     .map((point, index) => ({ point, index }))
     .filter((item): item is { point: Point; index: number } => item.point !== null)
@@ -66,20 +67,14 @@ function LineChart({ chart, tone }: LineChartProps) {
         preserveAspectRatio="none"
         viewBox="0 0 100 100"
       >
-        {currentSegments.map((segment, index) => (
-          <polygon
-            fill={accent}
-            key={`area-${index}`}
-            opacity="0.07"
-            points={areaPoints(segment)}
-          />
-        ))}
+        {currentLine.length > 1 ? (
+          <polygon fill={accent} opacity="0.07" points={areaPoints(currentLine)} />
+        ) : null}
 
-        {previousSegments.map((segment, index) => (
+        {previousLine.length > 1 ? (
           <polyline
             fill="none"
-            key={`previous-${index}`}
-            points={polylinePoints(segment)}
+            points={polylinePoints(previousLine)}
             stroke={accent}
             strokeDasharray="3 4"
             strokeLinecap="round"
@@ -88,21 +83,36 @@ function LineChart({ chart, tone }: LineChartProps) {
             strokeWidth="1.3"
             vectorEffect="non-scaling-stroke"
           />
-        ))}
+        ) : null}
 
-        {currentSegments.map((segment, index) => (
+        {currentLine.length > 1 ? (
           <polyline
             fill="none"
-            key={`current-${index}`}
-            points={polylinePoints(segment)}
+            points={polylinePoints(currentLine)}
             stroke={accent}
             strokeLinecap="round"
             strokeLinejoin="round"
             strokeWidth="1.6"
             vectorEffect="non-scaling-stroke"
           />
-        ))}
+        ) : null}
       </svg>
+
+      {previousLine.map((point, index) => (
+        <span
+          aria-hidden="true"
+          className="absolute -translate-x-1/2 -translate-y-1/2 rounded-full"
+          key={`previous-dot-${index}`}
+          style={{
+            backgroundColor: accent,
+            height: '0.28rem',
+            left: `${point.x}%`,
+            opacity: 0.38,
+            top: `${point.y}%`,
+            width: '0.28rem',
+          }}
+        />
+      ))}
 
       {currentDots.map(({ point, index }) => {
         const isLast = index === lastDotIndex
@@ -147,7 +157,7 @@ function BarsChart({ chart, tone }: BarsChartProps) {
   const max = Math.max(...numericValues([...previousValues, ...currentTotals]), 1)
 
   return (
-    <div className="flex h-full min-h-16 items-end justify-center gap-2 sm:gap-4">
+    <div className="flex h-full min-h-16 items-end justify-center gap-1 sm:gap-2">
       {Array.from({ length: weeks }, (_, index) => {
         const previous = previousValues[index]
         const completed = chart.current.completed[index]
@@ -156,10 +166,10 @@ function BarsChart({ chart, tone }: BarsChartProps) {
         const total = hasCurrent ? completed + failed : 0
 
         return (
-          <div className="flex h-full items-end justify-center gap-[2px]" key={index}>
+          <div className="flex h-full flex-1 items-end justify-center gap-[2px]" key={index}>
             {typeof previous === 'number' ? (
               <span
-                className="w-[0.56rem] shrink-0 rounded-t-[2px] border border-dashed sm:w-[0.72rem]"
+                className="w-[40%] shrink-0 rounded-t-[2px] border border-dashed"
                 style={{
                   borderColor: accent,
                   height: `${Math.max(6, (previous / max) * 100)}%`,
@@ -170,7 +180,7 @@ function BarsChart({ chart, tone }: BarsChartProps) {
 
             {hasCurrent ? (
               <span
-                className="flex w-[0.72rem] shrink-0 flex-col justify-end overflow-hidden rounded-t-[2px] sm:w-[0.95rem]"
+                className="flex w-[46%] shrink-0 flex-col justify-end overflow-hidden rounded-t-[2px]"
                 style={{ height: `${Math.max(6, (total / max) * 100)}%` }}
               >
                 <span
@@ -274,11 +284,15 @@ function CalendarChart({ chart, tone }: CalendarChartProps) {
   const currentMax = Math.max(...numericValues(chart.current), 1)
 
   return (
-    <div className="flex h-full min-h-16 items-center justify-center gap-3 sm:gap-4">
-      <CalendarDots accent={accent} max={currentMax} values={chart.current} />
+    <div className="relative h-full min-h-16">
       {chart.previous ? (
-        <CalendarDots accent={accent} ghost max={currentMax} values={chart.previous} />
+        <div className="absolute inset-0">
+          <CalendarDots accent={accent} ghost max={currentMax} values={chart.previous} />
+        </div>
       ) : null}
+      <div className="relative h-full">
+        <CalendarDots accent={accent} max={currentMax} values={chart.current} />
+      </div>
     </div>
   )
 }
@@ -292,10 +306,10 @@ type CalendarDotsProps = {
 
 function CalendarDots({ accent, ghost = false, max, values }: CalendarDotsProps) {
   return (
-    <div className="grid grid-cols-7 grid-rows-5 gap-[3px] sm:gap-1">
+    <div className="grid h-full w-full grid-cols-7 grid-rows-5 place-items-center gap-1">
       {Array.from({ length: 35 }, (_, index) => {
         const value = values[index]
-        const dotClass = 'h-[0.3rem] w-[0.3rem] rounded-full sm:h-1.5 sm:w-1.5'
+        const dotClass = 'aspect-square w-[68%] max-w-[0.95rem] rounded-full'
 
         if (typeof value !== 'number') {
           return <span className={dotClass} key={index} />
@@ -358,29 +372,6 @@ function toPoints(
 
 function compactPoints(points: (Point | null)[]): Point[] {
   return points.filter((point): point is Point => point !== null)
-}
-
-function splitSegments(points: (Point | null)[]): Point[][] {
-  const segments: Point[][] = []
-  let current: Point[] = []
-
-  for (const point of points) {
-    if (point) {
-      current.push(point)
-      continue
-    }
-
-    if (current.length > 0) {
-      segments.push(current)
-      current = []
-    }
-  }
-
-  if (current.length > 0) {
-    segments.push(current)
-  }
-
-  return segments
 }
 
 function polylinePoints(points: Point[]): string {
