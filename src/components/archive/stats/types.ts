@@ -33,21 +33,11 @@ export type StatRidgelineChart = {
 
 export type StatChartData = StatLineChart | StatBarsChart | StatCalendarChart | StatRidgelineChart
 
-export type StatDetail = {
-  value: number
-  label: string
-}
-
 export type HomeStatCardData = {
   id: string
   title: string
   icon: StatIconName
-  value: number
-  unit?: string
-  delta?: number
   tone: StatTone
-  featured?: boolean
-  details?: StatDetail[]
   chart: StatChartData
 }
 

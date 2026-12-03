@@ -25,62 +25,39 @@ const STAT_TYPE_ALIASES: Record<string, StatType> = {
   code: 'code',
 }
 
-export type StatDetailType = 'completed' | 'failed' | 'average' | 'activeDays'
-
 export type StatDefinition = {
   chartType: 'ridgeline' | 'line' | 'bars' | 'calendar'
-  delta?: boolean
-  details?: Array<{
-    label: string
-    precision?: number
-    type: StatDetailType
-  }>
-  featured?: boolean
   icon: StatIconName
-  inputMode: 'value' | 'boulder'
   order: number
   title: string
   tone: StatTone
-  unit?: string
 }
 
 export const STAT_DEFINITIONS: Record<StatType, StatDefinition> = {
   bike: {
     chartType: 'ridgeline',
-    featured: true,
     icon: 'bike',
-    inputMode: 'value',
     order: 1,
     title: 'Kilómetros rodados',
     tone: 'sage',
-    unit: 'km',
   },
   coffee: {
     chartType: 'line',
     icon: 'coffee',
-    inputMode: 'value',
     order: 2,
     title: 'Café molido',
     tone: 'clay',
-    unit: 'g',
   },
   boulder: {
     chartType: 'bars',
-    details: [
-      { label: 'tops', type: 'completed' },
-      { label: 'fallidos', type: 'failed' },
-    ],
     icon: 'boulder',
-    inputMode: 'boulder',
     order: 3,
     title: 'Intentos en boulder',
     tone: 'slate',
   },
   code: {
     chartType: 'calendar',
-    delta: false,
     icon: 'git',
-    inputMode: 'value',
     order: 4,
     title: 'Código publicado',
     tone: 'mauve',

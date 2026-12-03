@@ -126,15 +126,8 @@ function buildCard({
   type,
 }: BuildCardArgs): HomeStatCardData {
   const currentEndDay = getEndDay(current.activities)
-  const showDelta = definition.delta !== false
   const previousSeries =
     previous.activities.length > 0 ? buildSeries(previous.activities, previous.days) : null
-  const currentValue = sumValue(current.activities)
-  const previousValue = sumValue(previous.activities)
-  const delta =
-    showDelta && currentEndDay > 0 && previousValue > 0
-      ? Math.round(((currentValue - previousValue) / previousValue) * 100)
-      : undefined
 
   return {
     chart: buildChart(
@@ -145,15 +138,10 @@ function buildCard({
       previousSeries,
       currentMonthDays,
     ),
-    delta,
-    details: buildDetails(definition, current.activities, currentValue, currentEndDay),
-    featured: definition.featured,
     icon: definition.icon,
     id: type,
     title: definition.title,
     tone: definition.tone,
-    unit: definition.unit,
-    value: currentValue,
   }
 }
 
@@ -253,46 +241,4 @@ function getActivityTotal(activity: Activity): number {
   const value = activity.value ?? 0
 
   return activity.type === 'boulder' ? value + (activity.failed ?? 0) : value
-}
-
-function sumValue(activities: Activity[]): number {
-  return activities.reduce((sum, activity) => sum + getActivityTotal(activity), 0)
-}
-
-function buildDetails(
-  definition: (typeof STAT_DEFINITIONS)[StatType],
-  activities: Activity[],
-  total: number,
-  endDay: number,
-): HomeStatCardData['details'] {
-  if (!definition.details || activities.length === 0) return undefined
-
-  const activeDays = new Set(
-    activities.filter((activity) => getActivityTotal(activity) > 0).map((activity) => activity.day),
-  ).size
-
-  return definition.details.map((detail) => {
-    switch (detail.type) {
-      case 'completed':
-        return {
-          label: detail.label,
-          value: activities.reduce((sum, activity) => sum + (activity.value ?? 0), 0),
-        }
-      case 'failed':
-        return {
-          label: detail.label,
-          value: activities.reduce((sum, activity) => sum + (activity.failed ?? 0), 0),
-        }
-      case 'average':
-        return {
-          label: detail.label,
-          value: endDay > 0 ? Number((total / endDay).toFixed(detail.precision ?? 0)) : 0,
-        }
-      case 'activeDays':
-        return {
-          label: activeDays === 1 ? 'día activo' : detail.label,
-          value: activeDays,
-        }
-    }
-  })
 }
