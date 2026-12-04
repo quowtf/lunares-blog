@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import type { ChangeEvent } from 'react'
 import type { EditorState, SerializedEditorState } from '@payloadcms/richtext-lexical/lexical'
 import { LexicalComposer } from '@payloadcms/richtext-lexical/lexical/react/LexicalComposer'
 import { RichTextPlugin } from '@payloadcms/richtext-lexical/lexical/react/LexicalRichTextPlugin'
@@ -12,10 +13,9 @@ import { MarkdownShortcutPlugin } from '@payloadcms/richtext-lexical/lexical/rea
 import { HEADING } from '@payloadcms/richtext-lexical/lexical/markdown'
 import { HeadingNode } from '@payloadcms/richtext-lexical/lexical/rich-text'
 
-import { extractTitleFromEditorState, generateSlug, sanitizeEditorContent } from './utils'
+import { generateSlug, sanitizeEditorContent } from './utils'
 import { useAutoSave } from './useAutoSave'
 import { StatusIndicator } from './StatusIndicator'
-import { PublishButton } from './PublishButton'
 import { ImageUploadPlugin } from './ImageUploadPlugin'
 
 export interface ExistingPostData {
@@ -160,6 +160,35 @@ const editorStyles = `
     letter-spacing: 0.05em;
     line-height: 1.4;
     padding: 4px 0;
+  }
+}
+
+.dfe-title {
+  display: block;
+  width: 100%;
+  margin: 0 0 1.25rem;
+  padding: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  resize: none;
+  overflow: hidden;
+  font-family: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
+  font-size: clamp(36px, 9vw, 58px);
+  font-weight: 300;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  color: var(--theme-elevation-1000, #1a1a1a);
+  caret-color: var(--theme-elevation-1000, #1a1a1a);
+}
+
+.dfe-title::placeholder {
+  color: var(--theme-elevation-400, #9ca3af);
+}
+
+@media (min-width: 640px) {
+  .dfe-title {
+    margin-bottom: 1.75rem;
   }
 }
 
@@ -347,7 +376,9 @@ function convertUploadsToPlaceholders(content: Record<string, unknown>): Record<
 export function DistractionFreeEditor({ userId, existingPost }: DistractionFreeEditorProps) {
   const [editorState, setEditorState] = useState<SerializedEditorState | null>(null)
   const [title, setTitle] = useState(existingPost?.title || '')
-  const [slug, setSlug] = useState('')
+  const [slug, setSlug] = useState(() =>
+    existingPost?.title ? generateSlug(existingPost.title) : '',
+  )
   const [category, setCategory] = useState(() => {
     if (existingPost?.categories && existingPost.categories.length > 0) {
       return existingPost.categories[0].title.toUpperCase()
@@ -355,11 +386,12 @@ export function DistractionFreeEditor({ userId, existingPost }: DistractionFreeE
     return 'NOTAS'
   })
   const editorContainerRef = useRef<HTMLDivElement>(null)
+  const titleRef = useRef<HTMLTextAreaElement>(null)
   const keyboardInset = useKeyboardInset()
 
   const formattedDate = useMemo(() => formatCurrentDate(), [])
 
-  const { postId, saveStatus, lastSavedAt } = useAutoSave({
+  const { saveStatus, lastSavedAt } = useAutoSave({
     userId,
     editorState,
     title,
@@ -393,13 +425,23 @@ export function DistractionFreeEditor({ userId, existingPost }: DistractionFreeE
     return () => cancelAnimationFrame(frame)
   }, [keyboardInset])
 
+  // Grow the title textarea with its content so long titles never scroll.
+  useEffect(() => {
+    const el = titleRef.current
+    if (!el) return
+    el.style.height = 'auto'
+    el.style.height = `${el.scrollHeight}px`
+  }, [title])
+
+  const handleTitleChange = useCallback((event: ChangeEvent<HTMLTextAreaElement>) => {
+    const nextTitle = event.target.value.replace(/\n/g, ' ')
+    setTitle(nextTitle)
+    setSlug(generateSlug(nextTitle))
+  }, [])
+
   const handleEditorChange = useCallback((state: EditorState) => {
     const serialized = state.toJSON()
     const sanitized = sanitizeEditorContent(serialized)
-    const extractedTitle = extractTitleFromEditorState(sanitized)
-    const generatedSlug = generateSlug(extractedTitle)
-    setTitle(extractedTitle)
-    setSlug(generatedSlug)
     setEditorState(sanitized)
   }, [])
 
@@ -452,9 +494,21 @@ export function DistractionFreeEditor({ userId, existingPost }: DistractionFreeE
 
           <div className="dfe-header-actions">
             <StatusIndicator saveStatus={saveStatus} lastSavedAt={lastSavedAt} />
-            <PublishButton postId={postId} slug={slug} />
           </div>
         </header>
+
+        {/* Title */}
+        <textarea
+          ref={titleRef}
+          className="dfe-title"
+          value={title}
+          onChange={handleTitleChange}
+          placeholder="Título"
+          rows={1}
+          aria-label="Título del post"
+          autoComplete="off"
+          enterKeyHint="next"
+        />
 
         {/* Editor */}
         <div className="dfe-editor-wrap" ref={editorContainerRef}>
