@@ -51,7 +51,7 @@ export function PublishButton({ postId, slug }: PublishButtonProps) {
 
   if (publishStatus === 'published') {
     return (
-      <span style={{ fontSize: '0.6875rem', fontWeight: 500, letterSpacing: '0.08em', textTransform: 'uppercase' as const }}>
+      <span style={{ fontSize: '12px', fontWeight: 500, letterSpacing: '0.08em', textTransform: 'uppercase' as const }}>
         <span style={{ color: '#059669' }}>Publicado</span>
         {' '}
         <a href={`/posts/${slug}`} style={{ color: '#6b7280', textDecoration: 'underline' }}>Ver →</a>
@@ -71,14 +71,16 @@ export function PublishButton({ postId, slug }: PublishButtonProps) {
         disabled={isDisabled}
         style={{
           fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
-          fontSize: '0.6875rem',
+          fontSize: '13px',
           fontWeight: 500,
           letterSpacing: '0.08em',
           textTransform: 'uppercase',
-          padding: '0.375rem 0.875rem',
+          padding: '0.5rem 1rem',
+          minHeight: '38px',
           borderRadius: '9999px',
           border: 'none',
           cursor: isDisabled ? 'not-allowed' : 'pointer',
+          touchAction: 'manipulation',
           transition: 'opacity 150ms',
           ...(publishStatus === 'error'
             ? { backgroundColor: '#dc2626', color: '#ffffff', opacity: 1 }
@@ -90,7 +92,7 @@ export function PublishButton({ postId, slug }: PublishButtonProps) {
         {buttonLabel}
       </button>
       {errorMessage && (
-        <span style={{ fontSize: '0.625rem', color: '#dc2626' }} role="alert">
+        <span style={{ fontSize: '11px', lineHeight: 1.4, color: '#dc2626' }} role="alert">
           {errorMessage}
         </span>
       )}

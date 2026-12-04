@@ -31,29 +31,39 @@ export interface DistractionFreeEditorProps {
   existingPost?: ExistingPostData | null
 }
 
-function useVisualViewport() {
-  const [viewportOffset, setViewportOffset] = useState(0)
+/**
+ * Height of the on-screen keyboard. Only listen to `resize`: reacting to
+ * `scroll` fires on every visual-viewport pan while typing and makes the
+ * editor jump around.
+ */
+function useKeyboardInset() {
+  const [keyboardInset, setKeyboardInset] = useState(0)
 
   useEffect(() => {
     const viewport = window.visualViewport
     if (!viewport) return
 
+    let frame = 0
+
     function handleResize() {
       if (!viewport) return
-      const offset = window.innerHeight - viewport.height
-      setViewportOffset(offset)
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(() => {
+        const offset = window.innerHeight - viewport.height
+        setKeyboardInset(offset > 120 ? offset : 0)
+      })
     }
 
+    handleResize()
     viewport.addEventListener('resize', handleResize)
-    viewport.addEventListener('scroll', handleResize)
 
     return () => {
+      cancelAnimationFrame(frame)
       viewport.removeEventListener('resize', handleResize)
-      viewport.removeEventListener('scroll', handleResize)
     }
   }, [])
 
-  return viewportOffset
+  return keyboardInset
 }
 
 function formatCurrentDate(): string {
@@ -67,41 +77,176 @@ const GOOGLE_FONTS_URL =
   'https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400;1,500&family=Source+Serif+4:ital,wght@0,300;0,400;0,600;1,300;1,400;1,600&display=swap'
 
 const editorStyles = `
+.dfe-root {
+  width: 100%;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+.dfe-shell {
+  width: 100%;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 1.75rem 1.25rem calc(10rem + env(safe-area-inset-bottom));
+}
+
+@media (min-width: 640px) {
+  .dfe-shell {
+    padding: 3rem 1.5rem 4rem;
+  }
+}
+
+.dfe-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+  flex-wrap: wrap;
+}
+
+@media (min-width: 640px) {
+  .dfe-header {
+    flex-wrap: nowrap;
+  }
+}
+
+.dfe-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+.dfe-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.65rem;
+  min-width: 0;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-size: 11px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--theme-elevation-400, #6b7280);
+}
+
+.dfe-meta-sep {
+  opacity: 0.5;
+}
+
+.dfe-category {
+  background: transparent;
+  border: none;
+  border-bottom: 1px dashed transparent;
+  outline: none;
+  font: inherit;
+  color: inherit;
+  padding: 2px 0;
+  margin: 0;
+  min-width: 5ch;
+  max-width: 40vw;
+}
+
+.dfe-category:focus {
+  border-bottom-color: currentColor;
+}
+
+/* 16px prevents iOS from auto-zooming the viewport on focus. */
+@media (hover: none), (pointer: coarse) {
+  .dfe-category {
+    font-size: 16px;
+    letter-spacing: 0.05em;
+    line-height: 1.4;
+    padding: 4px 0;
+  }
+}
+
+.dfe-editor-wrap {
+  margin-top: 2rem;
+}
+
+@media (min-width: 640px) {
+  .dfe-editor-wrap {
+    margin-top: 2.5rem;
+  }
+}
+
+.dfe-editor {
+  font-family: 'Source Serif 4', Georgia, 'Times New Roman', serif;
+  font-size: 18px;
+  line-height: 1.75;
+  min-height: 60vh;
+  min-height: 60dvh;
+  outline: none;
+  caret-color: var(--theme-elevation-1000, #1a1a1a);
+  touch-action: manipulation;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  overflow-wrap: break-word;
+}
+
+@media (min-width: 640px) {
+  .dfe-editor {
+    font-size: 19px;
+    line-height: 1.8;
+  }
+}
+
+@media (min-width: 1024px) {
+  .dfe-editor {
+    font-size: 20px;
+    line-height: 1.85;
+  }
+}
+
 .dfe-paragraph {
   font-family: 'Source Serif 4', Georgia, 'Times New Roman', serif;
-  font-size: 1.0625rem;
-  line-height: 1.85;
-  margin-bottom: 1.75rem;
+  font-size: 18px;
+  line-height: 1.75;
+  margin: 0 0 1.5rem;
   color: var(--theme-elevation-1000, #1a1a1a);
+  overflow-wrap: break-word;
 }
 
 @media (min-width: 640px) {
   .dfe-paragraph {
-    font-size: 1.125rem;
-    line-height: 1.9;
+    font-size: 19px;
+    line-height: 1.8;
+    margin-bottom: 1.75rem;
   }
 }
 
 @media (min-width: 1024px) {
   .dfe-paragraph {
-    font-size: 1.25rem;
+    font-size: 20px;
+    line-height: 1.85;
   }
 }
 
 .dfe-heading {
   font-family: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
   font-weight: 300;
-  line-height: 0.95;
+  line-height: 1.05;
   letter-spacing: -0.02em;
-  margin-top: 2.5rem;
-  margin-bottom: 1rem;
+  margin-top: 2rem;
+  margin-bottom: 0.875rem;
   color: var(--theme-elevation-1000, #1a1a1a);
+  overflow-wrap: break-word;
 }
 
-.dfe-h1 { font-size: clamp(2.25rem, 8vw, 4rem); }
-.dfe-h2 { font-size: 2rem; }
-.dfe-h3 { font-size: 1.5rem; }
-.dfe-h4 { font-size: 1.25rem; }
+@media (min-width: 640px) {
+  .dfe-heading {
+    margin-top: 2.5rem;
+    margin-bottom: 1rem;
+  }
+}
+
+.dfe-h1 { font-size: clamp(36px, 9vw, 58px); }
+.dfe-h2 { font-size: clamp(26px, 6vw, 34px); }
+.dfe-h3 { font-size: clamp(22px, 5vw, 26px); }
+.dfe-h4 { font-size: clamp(19px, 4.5vw, 22px); }
 
 .dfe-bold { font-weight: 600; }
 .dfe-italic { font-style: italic; }
@@ -109,13 +254,23 @@ const editorStyles = `
 
 .dfe-placeholder {
   font-family: 'Source Serif 4', Georgia, 'Times New Roman', serif;
-  font-size: 1.0625rem;
-  line-height: 1.85;
+  font-size: 18px;
+  line-height: 1.75;
   color: var(--theme-elevation-400, #9ca3af);
 }
 
 @media (min-width: 640px) {
-  .dfe-placeholder { font-size: 1.125rem; }
+  .dfe-placeholder {
+    font-size: 19px;
+    line-height: 1.8;
+  }
+}
+
+@media (min-width: 1024px) {
+  .dfe-placeholder {
+    font-size: 20px;
+    line-height: 1.85;
+  }
 }
 `
 
@@ -200,7 +355,7 @@ export function DistractionFreeEditor({ userId, existingPost }: DistractionFreeE
     return 'NOTAS'
   })
   const editorContainerRef = useRef<HTMLDivElement>(null)
-  const viewportOffset = useVisualViewport()
+  const keyboardInset = useKeyboardInset()
 
   const formattedDate = useMemo(() => formatCurrentDate(), [])
 
@@ -213,13 +368,30 @@ export function DistractionFreeEditor({ userId, existingPost }: DistractionFreeE
     category,
   })
 
+  // Keep the caret above the keyboard once it opens. No smooth scrolling and
+  // no re-centering: the browser already keeps the caret visible on iOS, this
+  // only corrects the cases where the last lines end up hidden.
   useEffect(() => {
-    if (viewportOffset <= 0) return
+    if (keyboardInset <= 0) return
     const activeElement = document.activeElement
-    if (activeElement && editorContainerRef.current?.contains(activeElement)) {
-      activeElement.scrollIntoView({ block: 'center', behavior: 'smooth' })
-    }
-  }, [viewportOffset])
+    if (!activeElement || !editorContainerRef.current?.contains(activeElement)) return
+
+    const frame = requestAnimationFrame(() => {
+      const selection = window.getSelection()
+      const viewport = window.visualViewport
+      if (!selection || selection.rangeCount === 0 || !viewport) return
+
+      const caretRect = selection.getRangeAt(0).getBoundingClientRect()
+      const visibleBottom = viewport.offsetTop + viewport.height
+      const margin = 32
+
+      if (caretRect.bottom > visibleBottom - margin) {
+        window.scrollBy({ top: caretRect.bottom - visibleBottom + margin + 48 })
+      }
+    })
+
+    return () => cancelAnimationFrame(frame)
+  }, [keyboardInset])
 
   const handleEditorChange = useCallback((state: EditorState) => {
     const serialized = state.toJSON()
@@ -246,88 +418,52 @@ export function DistractionFreeEditor({ userId, existingPost }: DistractionFreeE
 
   return (
     <div
-      style={{
-        width: '100%',
-        ...(viewportOffset > 0 ? { paddingBottom: `${viewportOffset}px` } : {}),
-      }}
+      className="dfe-root"
+      style={
+        keyboardInset > 0
+          ? { paddingBottom: `${keyboardInset + 96}px` }
+          : undefined
+      }
     >
       <link rel="stylesheet" href={GOOGLE_FONTS_URL} />
       <style dangerouslySetInnerHTML={{ __html: editorStyles }} />
 
-      <div
-        style={{
-          maxWidth: '720px',
-          width: '100%',
-          margin: '0 auto',
-          padding: '3rem 1.5rem 3rem',
-        }}
-      >
-        {/* Header: single row — meta left, actions right */}
-        <header
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: '1rem',
-            flexWrap: 'nowrap',
-          }}
-        >
-          <div
-            style={{
-              display: 'flex',
-              flexWrap: 'wrap',
-              alignItems: 'center',
-              gap: '0.5rem 0.75rem',
-              fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
-              fontSize: '0.6875rem',
-              fontWeight: 500,
-              textTransform: 'uppercase',
-              letterSpacing: '0.1em',
-              color: 'var(--theme-elevation-400, #6b7280)',
-            }}
-          >
+      <div className="dfe-shell">
+        {/* Header: meta left, actions right. Wraps on phones. */}
+        <header className="dfe-header">
+          <div className="dfe-meta">
             <span>Post</span>
-            <span aria-hidden="true" style={{ opacity: 0.5 }}>·</span>
+            <span aria-hidden="true" className="dfe-meta-sep">·</span>
             <time>{formattedDate}</time>
-            <span aria-hidden="true" style={{ opacity: 0.5 }}>·</span>
+            <span aria-hidden="true" className="dfe-meta-sep">·</span>
             <input
               type="text"
+              className="dfe-category"
               value={category}
               onChange={(e) => setCategory(e.target.value.toUpperCase())}
-              style={{
-                background: 'transparent',
-                border: 'none',
-                borderBottom: '1px dashed transparent',
-                outline: 'none',
-                font: 'inherit',
-                color: 'inherit',
-                padding: 0,
-                width: `${Math.max(category.length + 1, 5)}ch`,
-              }}
-              onFocus={(e) => { e.currentTarget.style.borderBottomColor = 'currentColor' }}
-              onBlur={(e) => { e.currentTarget.style.borderBottomColor = 'transparent' }}
+              style={{ width: `${Math.max(category.length + 1, 5)}ch` }}
+              enterKeyHint="done"
+              autoComplete="off"
+              autoCorrect="off"
+              spellCheck={false}
               aria-label="Categoría del post"
             />
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexShrink: 0 }}>
+          <div className="dfe-header-actions">
             <StatusIndicator saveStatus={saveStatus} lastSavedAt={lastSavedAt} />
             <PublishButton postId={postId} slug={slug} />
           </div>
         </header>
 
         {/* Editor */}
-        <div style={{ marginTop: '2.5rem' }} ref={editorContainerRef}>
+        <div className="dfe-editor-wrap" ref={editorContainerRef}>
           <LexicalComposer initialConfig={composerConfig}>
-            <div style={{ position: 'relative', minHeight: '50vh' }}>
+            <div style={{ position: 'relative', minHeight: '60vh' }}>
               <RichTextPlugin
                 contentEditable={
                   <ContentEditable
-                    style={{
-                      outline: 'none',
-                      minHeight: '50vh',
-                      caretColor: 'var(--theme-elevation-1000, #1a1a1a)',
-                    }}
+                    className="dfe-editor"
                     aria-label="Editor de contenido"
                   />
                 }

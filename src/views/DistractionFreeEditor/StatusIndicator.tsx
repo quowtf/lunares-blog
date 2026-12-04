@@ -15,7 +15,8 @@ export function StatusIndicator({ saveStatus, lastSavedAt }: StatusIndicatorProp
   return (
     <span
       style={{
-        fontSize: '0.625rem',
+        fontSize: '11px',
+        lineHeight: 1.4,
         letterSpacing: '0.05em',
         color: saveStatus === 'error' ? '#dc2626' : '#9ca3af',
         whiteSpace: 'nowrap',
