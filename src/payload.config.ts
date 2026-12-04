@@ -46,7 +46,7 @@ export default buildConfig({
         },
         editPost: {
           Component: '@/views/DistractionFreeEditor/index#DistractionFreeView',
-          path: '/new/post/:id',
+          path: '/edit/:id',
           exact: true,
           meta: {
             title: 'Editar Post',

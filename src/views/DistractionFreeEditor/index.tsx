@@ -24,9 +24,15 @@ export function DistractionFreeView({ initPageResult, params }: AdminViewServerP
   }
 
   // Extract post ID from route params (segments array from Payload custom views)
-  // Route: /new/post/:id → segments = ['new', 'post', '16']
-  const segments = params?.segments as string[] | undefined
-  const postId = segments && segments.length === 3 ? segments[2] : null
+  // Route: /edit/:id → segments = ['edit', '16']
+  // Legacy route: /new/post/:id → segments = ['new', 'post', '16']
+  const segments = (params?.segments as string[] | undefined) ?? []
+  const postId =
+    segments[0] === 'edit'
+      ? segments[1] ?? null
+      : segments[0] === 'new' && segments.length >= 3
+        ? segments[2]
+        : null
 
   if (postId) {
     // Editing existing post — fetch it server-side
