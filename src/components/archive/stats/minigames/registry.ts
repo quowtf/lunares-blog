@@ -1,6 +1,12 @@
 import type { MinigameComponent, MinigameDefinition, MinigameId } from './types'
 
 export const MINIGAMES: Partial<Record<MinigameId, MinigameDefinition>> = {
+  bike: {
+    enabled: true,
+    id: 'bike',
+    title: 'Cresta',
+    load: () => import('./games/bike'),
+  },
   boulder: {
     enabled: true,
     id: 'boulder',
