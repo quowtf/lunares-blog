@@ -6,6 +6,7 @@ import type { MinigameDefinition, MinigameId } from './types'
  * stay decoupled and a single game can be disabled without touching the card.
  */
 const STAT_TO_MINIGAME: Partial<Record<string, MinigameId>> = {
+  code: 'code',
   coffee: 'coffee',
 }
 
